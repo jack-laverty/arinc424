@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798425310357,
+  "lastUpdate": 1798426487257,
   "repoUrl": "https://github.com/jack-laverty/arinc424",
   "entries": {
     "Benchmark": [
@@ -409,6 +409,65 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.044494465086433975",
             "extra": "mean: 16.776915001399992 sec\nrounds: 5"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "jacktlaverty@gmail.com",
+            "name": "Jack Laverty",
+            "username": "jack-laverty"
+          },
+          "committer": {
+            "email": "jacktlaverty@gmail.com",
+            "name": "Jack Laverty",
+            "username": "jack-laverty"
+          },
+          "distinct": true,
+          "id": "981146f8833c1b8bc97685e379de3fdad94c2949",
+          "message": "bumping package version",
+          "timestamp": "2026-12-28T13:52:30+11:00",
+          "tree_id": "d66f558c7ea97d83a278b295fa252869adb8bbd9",
+          "url": "https://github.com/jack-laverty/arinc424/commit/981146f8833c1b8bc97685e379de3fdad94c2949"
+        },
+        "date": 1798426486655,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "tests/test_benchmark.py::test_read_benchmark",
+            "value": 194165.55902137552,
+            "unit": "iter/sec",
+            "range": "stddev: 6.534629016492403e-7",
+            "extra": "mean: 5.150243972412794 usec\nrounds: 21609"
+          },
+          {
+            "name": "tests/test_benchmark.py::test_json_benchmark",
+            "value": 116147.09547652367,
+            "unit": "iter/sec",
+            "range": "stddev: 9.699176627687293e-7",
+            "extra": "mean: 8.609771909467387 usec\nrounds: 27568"
+          },
+          {
+            "name": "tests/test_benchmark.py::test_decode_benchmark",
+            "value": 1317.612893888505,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0004308143386689702",
+            "extra": "mean: 758.9482500044653 usec\nrounds: 40"
+          },
+          {
+            "name": "tests/test_benchmark.py::test_read_file_benchmark",
+            "value": 1027.2317862511077,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00006508641366259205",
+            "extra": "mean: 973.4901249984773 usec\nrounds: 8"
+          },
+          {
+            "name": "tests/test_benchmark.py::test_faacifp_benchmark",
+            "value": 0.0728588862073149,
+            "unit": "iter/sec",
+            "range": "stddev: 0.25056892064859376",
+            "extra": "mean: 13.725161775799995 sec\nrounds: 5"
           }
         ]
       }
