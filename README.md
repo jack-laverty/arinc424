@@ -240,3 +240,54 @@ Pass an iterable of previously associated airport Communication objects
 to `area.frequency_boundaries(communications)` to include linked channels.
 Equal MHz values share one boundary with all matching source links.
 A label or service association alone cannot establish actual radio coverage.
+
+## SIDs, STARs and approaches
+
+`arinc424.procedures` groups airport PD, PE and PF records and heliport
+HD, HE and HF records. Use a site or ICAO region filter for large files.
+
+```python
+from arinc424.procedures import load_procedures
+
+catalog = load_procedures("records.txt", airport="XTST")
+for procedure in catalog.lookup(kind="APPROACH"):
+    print(procedure.identifier, procedure.section, procedure.icao_code)
+    for route in procedure.routes:
+        print(route.route_type, route.transition_identifier, route.qualifiers)
+        for leg in route.legs:
+            print(leg.sequence, leg.path_termination, leg.fix)
+            print(leg.magnetic_course_deg, leg.true_course_deg)
+            print(leg.distance_nm, leg.time_minutes, leg.speed_limit_knots)
+            print(leg.altitude_description, leg.altitude, leg.altitude_2)
+            print(leg.source.primary.number, leg.source.primary.fields)
+            for part in leg.continuations:
+                print(part.application, part.fields, part.source.raw)
+```
+
+Use `catalog.lookup("DEMO", airport="XTST", kind="SID")` for repeated
+identifiers. Subscripts require a unique match. An unfiltered catalog
+retains every selected Record in memory. For large ordered files, stream
+one contiguous procedure block at a time.
+
+```python
+from arinc424.procedures import iter_procedures
+
+with open("records.txt", encoding="latin-1") as lines:
+    for procedure in iter_procedures(lines, icao_codes={"XX", "XY"}):
+        print(procedure.kind, procedure.identifier, len(procedure.routes))
+```
+
+The catalog combines nonconsecutive blocks with the same first 19 columns.
+Route type, transition, the variant in column 26 and both route qualifiers
+separate branches. Legs sort by numeric sequence within each branch.
+Equal sequence numbers retain input order. `procedure.source_records`
+returns original grouped entries in file order. The library does not
+select or join routes into a flight path.
+
+Fix references carry identifier, ICAO code and section. A leg without a
+fix has `fix=None`. Altitudes expose `.code`, `.feet` and `.flight_level`.
+Use the description and both altitude fields together. Codes such as RNP,
+arc radius and vertical angle retain their original notation. E, P and W
+continuations expose library fields. Unsupported applications keep their
+source text and line number with `source.record=None`. For repeated labels
+inspect `leg.source.primary.record.fields`.
