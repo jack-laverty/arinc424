@@ -123,3 +123,42 @@ record.hasCont()
 #NOTE: both of these functions will return False if the record object has not been initialised with ARINC-424 data
 
 ```
+
+## Airport and heliport objects
+
+The optional `arinc424.airports` module groups PA and HA records with their
+runway ends (PG) and communications (PV and HV). It leaves the existing
+single-line API unchanged.
+
+```python
+from arinc424.airports import load_airports
+
+catalog = load_airports("navigation.pc")
+airport = catalog["KSEA"]
+print(airport.name, airport.latitude, airport.longitude, airport.elevation_ft)
+for end in airport.runways:
+    print(end.identifier, end.length_ft, end.width_ft)
+for radio in airport.communications:
+    print(radio.service, radio.frequency_mhz, radio.call_sign)
+
+# Inspect the original Record, fixed-width fields and continuation lines.
+print(airport.source.primary.record.ident)
+print(airport.source.primary.fields["Airport Name"])
+for line in airport.source.continuations:
+    print(line.number, line.raw)
+```
+
+Coordinates and magnetic variation use degrees, positive north and east.
+V and U frequencies are in MHz. Other frequency units remain available
+in the original fields. Unsupported continuations have a raw line and
+`record=None`. Invalid continuation sequences raise `ValueError`.
+
+Use `catalog.sites` for all primaries or `catalog.lookup("KSEA", section="PA")`
+for a tuple of matches. Optional `icao_code` and `pad` filters distinguish
+regions and pads. Direct indexing requires a unique match. Children match
+by customer/area, airport or heliport family, identifier and ICAO region.
+Unmatched children are in `catalog.unattached`.
+
+For streaming access without building the index, pass an iterable of text
+lines to `arinc424.airports.iter_entries`. Each entry contains one primary
+and its contiguous continuations.
