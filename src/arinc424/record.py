@@ -144,7 +144,8 @@ class Record():
       if self.primary() is False:
         if hasattr(self.definition, 'app_idx'):
           application_type = self.definition.application_type(self.raw)
-          if (application_type not in self.definition.continuations) and not 'J':
+          # J = Jeppesen continuation, technically not part of the standard but not a problem
+          if (application_type not in self.definition.continuations) and (application_type != 'J'): 
             print(f'Unsupported {self.definition.name} Application Type: "{application_type}"')
             print(f'Supported application types for {self.definition.name} are: {self.definition.continuations}')
             print(f'Record: {self.raw}')
