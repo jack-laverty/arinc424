@@ -183,3 +183,23 @@ class Record():
       print(data)
 
     return data
+    
+  def raw_values(self) -> dict:
+    """Map each field name to its raw value."""
+    return {field.name: field.value for field in self.fields}
+
+  def get(self, name, default=None):
+    """Return the raw value of the field called `name`."""
+    return self.raw_values().get(name, default)
+
+  def diff(self, other) -> dict:
+    """Return {name: (self value, other value)} for fields that differ.
+
+    None means the record doesn't have that field.
+    """
+    mine, theirs = self.raw_values(), other.raw_values()
+    return {
+      name: (mine.get(name), theirs.get(name))
+      for name in dict.fromkeys([*mine, *theirs])
+      if mine.get(name) != theirs.get(name)
+    }
