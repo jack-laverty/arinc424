@@ -162,3 +162,32 @@ Unmatched children are in `catalog.unattached`.
 For streaming access without building the index, pass an iterable of text
 lines to `arinc424.airports.iter_entries`. Each entry contains one primary
 and its contiguous continuations.
+
+## Waypoint and navaid objects
+
+```python
+from arinc424.navigation import load_navigation
+
+nav = load_navigation("navigation.pc")
+for fix in nav.waypoints.lookup("TEST", section="PC"):
+    print(fix.context, fix.waypoint_type, fix.fir_identifiers)
+    print(fix.source.primary.fields["Waypoint Latitude"])
+
+for aid in nav.navaids.lookup("ABC", kind="VOR"):
+    print(aid.name, aid.frequency_mhz, aid.coordinates_radians())
+```
+
+The waypoint index covers EA, PC and HC. The navaid index covers VHF
+navaids and enroute and terminal NDBs (D, DB, PN). Iterating an index yields
+all occurrences. Use a subscript for a unique identifier or filter lookup
+results by section, ICAO code, context or navaid kind.
+
+Paired facilities yield separate VOR and DME or TACAN objects with their
+own coordinates and a shared source entry. DME and TACAN frequencies are
+the VHF pairing values. Both MHz and kHz accessors are available.
+Airport, runway, waypoint and navaid positions provide
+`coordinates_degrees()` and `coordinates_radians()` in latitude, longitude
+order. Both raise ValueError for incomplete positions.
+
+For large files, `arinc424.navigation.iter_points(lines)` streams objects
+and `arinc424.navigation.iter_entries(lines)` streams the grouped records.
