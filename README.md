@@ -191,3 +191,29 @@ order. Both raise ValueError for incomplete positions.
 
 For large files, `arinc424.navigation.iter_points(lines)` streams objects
 and `arinc424.navigation.iter_entries(lines)` streams the grouped records.
+
+### Special-use airspace
+
+```python
+from arinc424.airspace import load_airspaces
+
+catalog = load_airspaces("records.txt")
+for area in catalog.lookup("R999"):
+    print(area.icao, area.multiple_code, area.name)
+    print(area.lower_limit, area.upper_limit)
+    for leg in area.legs:
+        print(leg.sequence, leg.boundary.kind, leg.boundary.ends_ring)
+        print(leg.source.primary.fields)
+        for part in leg.source.continuations:
+            print(part.number, part.fields)
+```
+
+The catalog groups UR records by record type, customer, ICAO code,
+designator and multiple code. Use `catalog["R999"]` for a unique match.
+Legs follow sequence order. Area limits come from the first leg and
+preserve the code, distinguishing feet above ground or mean sea level
+from flight levels. Boundaries expose start and arc origin positions
+where applicable, with radius in metres. Positions support both degree
+and radian coordinates. Unsupported continuations retain their original
+`.raw` text with `.record` set to `None`. For streaming access use
+`arinc424.airspace.iter_entries(lines)`.
