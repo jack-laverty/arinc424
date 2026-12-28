@@ -217,3 +217,26 @@ where applicable, with radius in metres. Positions support both degree
 and radian coordinates. Unsupported continuations retain their original
 `.raw` text with `.record` set to `None`. For streaming access use
 `arinc424.airspace.iter_entries(lines)`.
+
+### Controlled airspace and radio frequencies
+
+```python
+from arinc424.airspace import load_airspaces
+
+catalog = load_airspaces("records.txt")
+for area in catalog.lookup_controlled(classification="C"):
+    print(area.centre, area.airspace_type, area.lower_limit, area.upper_limit)
+    for channel in area.frequency_boundaries():
+        print(channel.frequency_mhz, channel.evidence, channel.boundaries)
+```
+
+Use `catalog.controlled` for all UC areas. The first 20 columns identify
+each group, including the multiple code. Each leg preserves its primary
+record and continuations. Catalog iteration and subscripts still select
+UR areas. The streaming `iter_entries` function yields both UC and UR.
+
+By default, frequency boundaries use decimal VHF labels in the area name.
+Pass an iterable of previously associated airport Communication objects
+to `area.frequency_boundaries(communications)` to include linked channels.
+Equal MHz values share one boundary with all matching source links.
+A label or service association alone cannot establish actual radio coverage.

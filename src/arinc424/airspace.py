@@ -1,9 +1,11 @@
-"""Optional special-use airspace objects for restrictive airspace (UR)."""
+"""Optional special-use airspace objects for controlled and restrictive airspace (UC, UR)."""
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 from typing import Iterable, Iterator
 
+from .airports import Communication
 from ._objects import Entry, Located, SourceLine, _degrees, grouped_entries
 
 
@@ -109,7 +111,7 @@ class AirspaceLeg:
 
 
 @dataclass(frozen=True, slots=True)
-class SpecialUseAirspace:
+class Airspace:
     designator: str
     icao: str
     multiple_code: str
@@ -144,16 +146,80 @@ class SpecialUseAirspace:
         return tuple(leg.boundary for leg in self.legs)
 
 
+@dataclass(frozen=True, slots=True)
+class SpecialUseAirspace(Airspace):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class ControlledAirspace(Airspace):
+    @property
+    def airspace_type(self) -> str:
+        # The original 0.4.0 field overlaps the center. Keep the Record intact.
+        return self.legs[0].primary.raw[8]
+
+    @property
+    def centre(self) -> str:
+        return self.legs[0].primary.raw[9:14].strip()
+
+    @property
+    def classification(self) -> str:
+        return self.legs[0].primary.raw[16].strip()
+
+    @property
+    def labelled_mhz(self) -> tuple[Decimal, ...]:
+        values = re.findall(r'(?<![0-9.])(1[123][0-9]\.[0-9]{1,3})(?![0-9.])', self.name)
+        return tuple(dict.fromkeys(Decimal(v) for v in values))
+
+    def frequency_boundaries(self, communications: Iterable[Communication] = ()):
+        """Only supply communications already associated with this area."""
+        links = {}
+        for radio in communications:
+            if radio.frequency_mhz is not None:
+                links.setdefault(radio.frequency_mhz, []).append(radio)
+        for value in self.labelled_mhz:
+            links.setdefault(value, [])
+        return tuple(FrequencyBoundary(value, self, tuple(radios))
+                     for value, radios in links.items())
+
+
+@dataclass(frozen=True, slots=True)
+class FrequencyBoundary:
+    frequency_mhz: Decimal
+    area: ControlledAirspace
+    links: tuple[Communication, ...] = ()
+
+    @property
+    def evidence(self) -> str:
+        return 'linked' if self.links else 'name'
+
+    @property
+    def boundaries(self) -> tuple[Boundary, ...]:
+        return self.area.boundaries
+
+    @property
+    def lower_limit(self) -> AltitudeLimit:
+        return self.area.lower_limit
+
+    @property
+    def upper_limit(self) -> AltitudeLimit:
+        return self.area.upper_limit
+
+
 def iter_entries(lines: Iterable[str]) -> Iterator[Entry]:
-    yield from grouped_entries(lines, {'UR'})
+    yield from grouped_entries(lines, {'UR', 'UC'})
 
 
 class AirspaceCatalog:
     def __init__(self, lines: Iterable[str]):
         groups = {}
+        controlled = {}
         for entry in iter_entries(lines):
             leg = AirspaceLeg(entry)
             raw = leg.primary.raw
+            if entry.section == 'UC':
+                controlled.setdefault(raw[:20], []).append(leg)
+                continue
             key = (raw[:4], leg.icao, leg.designator, raw[19].strip())
             groups.setdefault(key, []).append(leg)
         self.areas = tuple(
@@ -161,6 +227,21 @@ class AirspaceCatalog:
                                tuple(sorted(legs, key=lambda leg: leg.sequence)))
             for (_, icao, designator, multiple), legs in groups.items()
         )
+
+        self.controlled = tuple(
+            ControlledAirspace(key[8:19].strip(), key[6:8], key[19].strip(),
+                               tuple(sorted(legs, key=lambda leg: leg.sequence)))
+            for key, legs in controlled.items()
+        )
+
+    def lookup_controlled(self, *, centre=None, icao_code=None, airspace_type=None,
+                          classification=None, multiple_code=None) -> tuple[ControlledAirspace, ...]:
+        return tuple(a for a in self.controlled
+                     if (centre is None or a.centre == centre)
+                     and (icao_code is None or a.icao == icao_code)
+                     and (airspace_type is None or a.airspace_type == airspace_type)
+                     and (classification is None or a.classification == classification)
+                     and (multiple_code is None or a.multiple_code == multiple_code))
 
     def __iter__(self) -> Iterator[SpecialUseAirspace]:
         return iter(self.areas)
